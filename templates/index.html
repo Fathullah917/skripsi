@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Ticketing Pariwisata NTB | Digitalisasi Layanan Publik</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/all.min.css">
+
+    <style>
+        :root { 
+            --primary-green: #198754; 
+            --dark-blue: #0f172a;
+            --soft-bg: #f8fafc; 
+        }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--soft-bg); 
+            color: #334155; 
+        }
+
+        /* --- Header & Global Dashboard --- */
+        .hero-stats {
+            background: linear-gradient(135deg, var(--dark-blue) 0%, #1e293b 100%);
+            padding: 50px 0 100px; 
+            color: white; 
+            border-radius: 0 0 50px 50px;
+        }
+
+        .stat-box-global {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px; 
+            padding: 20px;
+            text-align: center;
+        }
+
+        /* --- Search & Filter --- */
+        .search-section {
+            margin-top: -50px;
+            margin-bottom: 50px;
+        }
+
+        .search-card {
+            background: white; 
+            padding: 20px 30px; 
+            border-radius: 50px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border: none;
+        }
+
+        /* --- Wisata Card --- */
+        .card-wisata {
+            border: none; 
+            border-radius: 25px; 
+            overflow: hidden;
+            background: white; 
+            transition: 0.4s;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        .card-wisata:hover { 
+            transform: translateY(-10px); 
+        }
+
+        .img-wrapper { 
+            position: relative; 
+            height: 200px; 
+        }
+
+        .img-wisata { 
+            height: 100%; 
+            width: 100%; 
+            object-fit: cover; 
+        }
+        
+        .badge-kabupaten {
+            position: absolute; 
+            top: 15px; 
+            left: 15px;
+            background: var(--primary-green); 
+            color: white;
+            padding: 5px 15px; 
+            border-radius: 50px; 
+            font-size: 0.75rem; 
+            font-weight: 600;
+        }
+
+        /* --- Mini Stats --- */
+        .mini-stat-grid {
+            display: grid; 
+            grid-template-columns: 1fr 1fr;
+            gap: 8px; 
+            background: #f1f5f9; 
+            padding: 12px; 
+            border-radius: 15px;
+        }
+
+        .m-stat-item { text-align: center; }
+        .m-stat-label { font-size: 0.6rem; color: #64748b; text-transform: uppercase; font-weight: 700; }
+        .m-stat-value { font-size: 0.85rem; font-weight: 700; color: var(--dark-blue); }
+
+        .btn-pesan {
+            background-color: var(--primary-green);
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            padding: 10px;
+            transition: 0.3s;
+        }
+        .btn-pesan:hover { background-color: #146c43; }
+    </style>
+</head>
+<body>
+
+    <header class="hero-stats">
+        <div class="container text-center">
+            <h2 class="fw-bold mb-4">Monitoring Pariwisata Terintegrasi NTB</h2>
+            <div class="row g-3">
+                <div class="col-6 col-lg-3">
+                    <div class="stat-box-global">
+                        <small class="opacity-75">Total Wisata</small>
+                        <h3 class="fw-bold mb-0">{{ total_wisata }}</h3>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="stat-box-global">
+                        <small class="opacity-75">Hari Ini (Total)</small>
+                        <h3 class="fw-bold mb-0 text-success">{{ global_hari }}</h3>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="stat-box-global">
+                        <small class="opacity-75">Bulan Ini (Total)</small>
+                        <h3 class="fw-bold mb-0 text-info">{{ global_bulan }}</h3>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="stat-box-global">
+                        <small class="opacity-75">Tahun 2026</small>
+                        <h3 class="fw-bold mb-0 text-warning">{{ global_tahun }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="container search-section">
+        <div class="card search-card">
+            <form method="GET" action="." class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" name="q" class="form-control border-0 shadow-none" placeholder="Cari nama wisata..." value="{{ request.GET.q }}">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select name="kabupaten" class="form-select border-0 shadow-none" onchange="this.form.submit()">
+                        <option value="Semua">Semua Kabupaten/Kota</option>
+                        {% for kode, nama in list_kabupaten %}
+                        <option value="{{ kode }}" {% if kab_sekarang == kode %}selected{% endif %}>{{ nama }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold py-2">Cari & Filter</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <main class="container mb-5">
+        <div class="row g-4">
+            {% for item in wisata_data %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-wisata shadow-sm">
+                    <div class="img-wrapper">
+                        {% if item.info.gambar %}
+                        <img src="{{ item.info.gambar.url }}" class="img-wisata" alt="{{ item.info.nama }}">
+                        {% endif %}
+                        <span class="badge-kabupaten">{{ item.info.kabupaten }}</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold mb-0">{{ item.info.nama }}</h5>
+                            <a href="{{ item.info.lokasi_map }}" target="_blank" class="text-danger"><i class="fas fa-location-dot"></i></a>
+                        </div>
+                        <p class="text-muted small mb-3">Harga Tiket Dasar: Rp {{ item.info.harga_tiket }}</p>
+                        
+                        <div class="mini-stat-grid mb-4">
+                            <div class="m-stat-item border-end border-bottom pb-1">
+                                <div class="m-stat-label">Hari Ini</div>
+                                <div class="m-stat-value text-success">{{ item.stats.hari }}</div>
+                            </div>
+                            <div class="m-stat-item border-bottom pb-1">
+                                <div class="m-stat-label">Minggu Ini</div>
+                                <div class="m-stat-value">{{ item.stats.minggu }}</div>
+                            </div>
+                            <div class="m-stat-item border-end pt-1">
+                                <div class="m-stat-label">Bulan Ini</div>
+                                <div class="m-stat-value text-primary">{{ item.stats.bulan }}</div>
+                            </div>
+                            <div class="m-stat-item pt-1">
+                                <div class="m-stat-label">Tahun Ini</div>
+                                <div class="m-stat-value">{{ item.stats.tahun }}</div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button class="btn btn-success btn-pesan text-white" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#modalPesan{{ item.info.id }}">
+                                <i class="fas fa-ticket me-2"></i> Pesan Tiket Sekarang
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="modalPesan{{ item.info.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content" style="border-radius: 20px;">
+                        <div class="modal-header border-0 pb-0">
+                            <h5 class="fw-bold">Pesan: {{ item.info.nama }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form action="{% url 'pesan_tiket' item.info.id %}" method="POST">
+                            {% csrf_token %}
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Nama Lengkap</label>
+                                    <input type="text" name="nama_pengunjung" class="form-control" required>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6 mb-3">
+                                        <label class="form-label small fw-bold">Wisatawan</label>
+                                        <select name="jenis_wisatawan" class="form-select">
+                                            <option value="Lokal">Domestik (KTP)</option>
+                                            <option value="WNA">Mancanegara (Paspor)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 mb-3">
+                                        <label class="form-label small fw-bold">Kategori</label>
+                                        <select name="kategori" class="form-select">
+                                            <option value="Umum">Umum</option>
+                                            <option value="Pelajar">Pelajar</option>
+                                            <option value="Anak-anak">Anak-anak</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Tanggal Kunjungan</label>
+                                    <input type="date" name="tgl_kunjungan" class="form-control" required value="2026-01-13">
+                                </div>
+                                <div class="p-3 bg-light rounded-3 mt-2">
+                                    <small class="text-muted">* WNA: 2x Lipat Harga Dasar</small><br>
+                                    <small class="text-muted">* Pelajar/Anak: Diskon 50%</small>
+                                </div>
+                            </div>
+                            <div class="modal-footer border-0 pt-0">
+                                <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-bold">Konfirmasi & Dapatkan Tiket</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-mountain-sun fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Destinasi wisata belum tersedia atau tidak ditemukan.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+
+    <footer class="bg-white border-top py-4 mt-5 text-center">
+        <div class="container">
+            <p class="mb-0 text-muted small">
+                <strong>Project Skripsi Ahmad</strong> - Sistem E-Ticketing Pariwisata Terintegrasi NTB &copy; 2026
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
